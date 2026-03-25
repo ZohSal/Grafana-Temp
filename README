@@ -1,0 +1,39 @@
+# IoT Pipeline with Grafana Live Dashboard
+
+## System Description
+
+This project implements a real-time IoT monitoring pipeline. A sensor script generates random temperature readings and sends them over a TCP socket to an edge device script. The edge device forwards the data to a public MQTT broker, which Grafana subscribes to and displays as a live dashboard. Since both scripts run on the same laptop, the socket connection uses localhost (127.0.0.1).
+
+## Socket Data Flow
+
+socket_sensor.py generates a random temperature value between 20 and 35 degrees Celsius every 5 seconds. It connects via TCP socket to 127.0.0.1 on port 5000 and sends the value as an encoded string. edge_device.py listens on port 5000, receives the value, and immediately publishes it to the MQTT broker.
+
+## MQTT Configuration
+
+The broker used is broker.emqx.io on port 1883 using the TCP protocol. The topic used is savonia/iot/temperature/TEMPP.
+
+## Grafana Configuration
+
+The data source used is the grafana-mqtt-datasource plugin, configured with the URI tcp://broker.emqx.io:1883. The panel subscribes to the topic savonia/iot/temperature/TEMPP and displays data as a time series visualization. The dashboard is named Grafana temp result.
+
+## What the Dashboard Shows
+
+The panel displays live incoming temperature values published from the edge device to the MQTT broker. Values update every 5 seconds, matching the sensor sending interval. The y-axis represents temperature in degrees Celsius and the x-axis shows the time of each reading.
+
+## How to Run
+
+Start the edge device first by running edge_device.py, then open a second terminal and run socket_sensor.py. Open Grafana at http://localhost:3000 and open the dashboard to see the live data coming in.
+
+## Limitation of Live-Only MQTT Visualization
+
+The Grafana MQTT data source only shows data in real time and does not store any historical values. If you close the dashboard or restart Grafana, all previous readings are lost. To retain historical data, a storage backend such as InfluxDB or Loki would need to be added to the pipeline.
+
+## Reflection Questions
+
+What is the role of Grafana in this system? Grafana acts as the monitoring and visualization layer. It subscribes to the MQTT topic and displays incoming sensor values as a live dashboard, making it easy to observe the data stream in real time without writing any custom UI code.
+
+Why is MQTT useful for monitoring applications? MQTT is a lightweight publish-subscribe protocol designed for low-bandwidth networks. It decouples the data producer from the consumer, meaning multiple clients can subscribe to the same topic simultaneously. This makes it well suited for IoT monitoring where many devices publish data to a central broker.
+
+What is the difference between live monitoring and historical storage? Live monitoring shows only the current stream of data as it arrives, which is useful for spotting issues in real time but provides no record of past values. Historical storage persists data to a database, allowing analysis of trends and patterns over time. A complete IoT system typically needs both.
+
+![Grafana Dashboard](Grafanatempresult.png)
